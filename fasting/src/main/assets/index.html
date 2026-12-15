@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6E1A2A">
+<title>단식 타이머</title>
+<style>
+:root{--bg:#f7f4f4;--card:#fff;--ink:#1f1a1b;--sub:#7a6f71;--line:#ece6e7;--brand:#6E1A2A;--brand2:#8B2635;--soft:#f5e9eb;--ok:#2f7d5b;--eat:#c07a1f;--eatsoft:#fbf1e3;--red:#c0392b;--redsoft:#fdecea;--oksoft:#e8f5ee}
+@media (prefers-color-scheme:dark){:root{--bg:#141112;--card:#1e1a1b;--ink:#f1eced;--sub:#a99fa1;--line:#2d2728;--brand:#c4566a;--brand2:#d8708a;--soft:#2c1e21;--ok:#5fbf91;--eat:#e3a14a;--eatsoft:#2e2418;--red:#e57368;--redsoft:#3a1c1a;--oksoft:#16291f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+.wrap{max-width:480px;margin:0 auto;padding:12px 16px}
+header{display:flex;justify-content:space-between;align-items:center;padding:6px 0 10px}
+header h1{font-size:19px;margin:0;font-weight:700}
+.chip{background:var(--soft);color:var(--brand);border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px;border:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.ringbox{position:relative;width:260px;height:260px;margin:4px auto 8px}
+.ringbox svg{transform:rotate(-90deg)}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.state{font-size:14px;font-weight:700;padding:4px 12px;border-radius:99px;background:var(--soft);color:var(--brand)}
+.state.eat{background:var(--eatsoft);color:var(--eat)}
+.state.idle{background:var(--line);color:var(--sub)}
+.big{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin:6px 0 2px}
+.small{font-size:13px;color:var(--sub)}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.times div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.times b{display:block;font-size:17px;margin-top:2px}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:700;background:var(--brand);color:#fff;cursor:pointer}
+.btn.eat{background:var(--eat)}
+.btn.ghost{background:var(--soft);color:var(--brand)}
+.btn.line{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.row{display:flex;gap:8px;margin-top:8px}
+.row .btn{padding:12px;font-size:14px}
+.stage{display:flex;gap:10px;align-items:center;font-size:14px}
+.stage .dot{width:10px;height:10px;border-radius:50%;background:var(--brand);flex:none}
+.tip{font-size:14px;line-height:1.5}
+.banner{background:var(--ok);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:600;display:none}
+h2{font-size:15px;margin:0 0 10px}
+.set{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.set:last-child{border-bottom:0}
+.set small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.sw{position:relative;width:48px;height:28px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s}
+.sw span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--brand)}
+.sw input:checked+span:before{transform:translateX(20px)}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.presets button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 4px;font-weight:700;font-size:15px}
+.presets button small{display:block;font-weight:400;font-size:11px;color:var(--sub)}
+.presets button.on{border-color:var(--brand);background:var(--soft);color:var(--brand)}
+.num{display:flex;align-items:center;gap:6px}
+.num input{width:64px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:var(--bg);border-radius:12px;padding:10px 4px}
+.stats b{display:block;font-size:22px}
+.hist{margin-top:8px}
+.hrow{display:grid;grid-template-columns:62px 1fr 54px;gap:8px;align-items:center;font-size:13px;padding:6px 0}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.bar i.ok{background:var(--ok)}
+.water{display:flex;align-items:center;justify-content:space-between}
+.cups{font-size:22px;letter-spacing:2px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:12px 0 14px;color:var(--sub);font-size:13px;font-weight:600}
+nav button.on{color:var(--brand)}
+nav button span{display:block;font-size:20px}
+.page{display:none}.page.on{display:block}
+dialog{border:0;border-radius:18px;padding:20px;width:min(92vw,380px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;margin:10px 0}
+dialog p{margin:0 0 6px;line-height:1.5}
+.warn{font-size:12px;color:var(--sub);line-height:1.5;margin-top:8px}
+.native .webonly{display:none}.nativeonly{display:none}.native .nativeonly{display:block}
+.chk{font-weight:700}.chk.ok{color:var(--ok)}.chk.no{color:#c0392b}
+.warncard{display:flex;gap:10px;align-items:center;justify-content:space-between;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.45}
+.warncard button{flex:none;border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;background:rgba(255,255,255,.75);color:#1f1a1b}
+.warncard.lv1{background:var(--eatsoft);color:var(--eat)}
+.warncard.lv2{background:var(--redsoft);color:var(--red);border:1px solid var(--red)}
+.warncard.lv3{background:var(--red);color:#fff}
+.warncard.good{background:var(--oksoft);color:var(--ok);font-weight:600}
+.linkbtn{display:block;margin:12px auto 0;background:none;border:0;color:var(--sub);font-size:13px;text-decoration:underline}
+dialog.sheet{width:min(96vw,460px);max-height:88vh;padding:16px}
+dialog.danger{border-top:6px solid var(--red)}
+.d2msg{line-height:1.55;font-size:15px}
+.gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:17px}
+.x{border:0;background:var(--bg);color:var(--ink);width:34px;height:34px;border-radius:50%;font-size:16px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.tabs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 2px;font-size:12px;font-weight:700}
+.tabs button.on{border-color:var(--brand);background:var(--soft);color:var(--brand)}
+.gi{padding:10px 0;border-bottom:1px solid var(--line)}
+.gi b{font-size:15px}.gi div{font-size:13px;color:var(--sub);margin-top:3px;line-height:1.45}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;margin-right:6px;vertical-align:1px}
+.tag.ok{background:var(--oksoft);color:var(--ok)}.tag.warn{background:var(--eatsoft);color:var(--eat)}.tag.no{background:var(--redsoft);color:var(--red)}.tag.eat{background:var(--soft);color:var(--brand)}
+.rule{background:var(--soft);color:var(--brand);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;margin:8px 0}
+.vrow{display:grid;grid-template-columns:76px 1fr auto;gap:8px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}
+svg.spark{width:100%;height:70px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>단식 타이머</h1><div style="display:flex;gap:6px"><button class="chip" onclick="openGuide()">🥗 음식</button><button class="chip" id="planChip" onclick="go('set')">16:8</button></div></header>
+  <div class="banner" id="banner"></div>
+
+  <!-- 타이머 -->
+  <section class="page on" id="p-timer">
+    <div class="warncard" id="warnCard" style="display:none"></div>
+    <div class="card">
+      <div class="ringbox">
+        <svg width="260" height="260" viewBox="0 0 260 260">
+          <circle cx="130" cy="130" r="112" fill="none" stroke="var(--line)" stroke-width="16"/>
+          <circle id="ring" cx="130" cy="130" r="112" fill="none" stroke="var(--brand)" stroke-width="16" stroke-linecap="round" stroke-dasharray="703.7" stroke-dashoffset="703.7"/>
+        </svg>
+        <div class="center">
+          <span class="state idle" id="stateLbl">대기 중</span>
+          <div class="big" id="bigTime">--:--:--</div>
+          <div class="small" id="subTime">단식을 시작하세요</div>
+        </div>
+      </div>
+      <div class="times">
+        <div><span class="small" id="t1l">시작</span><b id="t1">-</b></div>
+        <div><span class="small" id="t2l">목표</span><b id="t2">-</b></div>
+      </div>
+    </div>
+
+    <button class="btn" id="mainBtn" onclick="mainAction()">단식 시작</button>
+    <div class="row" id="extRow" style="display:none">
+      <button class="btn ghost" onclick="extend(1)">+1시간</button>
+      <button class="btn ghost" onclick="extend(2)">+2시간</button>
+      <button class="btn ghost" onclick="openExt()">직접 입력</button>
+    </div>
+    <div class="row" id="subRow" style="display:none">
+      <button class="btn line" onclick="openStart()">시작 시각 수정</button>
+      <button class="btn line" onclick="cancelCur()">취소</button>
+    </div>
+    <button class="btn line" id="guideBtn" style="margin-top:8px" onclick="openGuide()">🥗 단식 중 먹어도 되는 것 · 안 되는 것</button>
+    <button class="linkbtn" id="slipBtn" style="display:none" onclick="slip()">단식 중에 무언가 먹었나요? 기록하기</button>
+
+    <div class="card" id="stageCard" style="margin-top:12px;display:none">
+      <h2>지금 몸 상태 (일반적 참고)</h2>
+      <div class="stage"><span class="dot"></span><span id="stageTxt"></span></div>
+    </div>
+    <div class="card" id="tipCard" style="display:none">
+      <h2 id="tipTitle">배고플 때</h2>
+      <div class="tip" id="tipTxt"></div>
+    </div>
+    <div class="card">
+      <div class="water">
+        <div><h2 style="margin:0">오늘 물</h2><span class="small" id="waterTxt">0 / 8잔</span></div>
+        <div class="row" style="margin:0"><button class="btn line" style="width:48px" onclick="water(-1)">−</button><button class="btn ghost" style="width:64px" onclick="water(1)">+1잔</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 기록 -->
+  <section class="page" id="p-log">
+    <div class="card">
+      <div class="stats">
+        <div><b id="stStreak">0</b><span class="small">연속 달성일</span></div>
+        <div><b id="stRate">-</b><span class="small">30일 달성률</span></div>
+        <div><b id="stAvg">-</b><span class="small">평균 단식</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>실천 기록 (규칙 위반)</h2>
+      <div class="small" id="vSum"></div>
+      <div id="vList" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2>최근 단식</h2>
+      <div class="hist" id="histList"><span class="small">기록이 없습니다.</span></div>
+    </div>
+    <div class="card">
+      <h2>체중</h2>
+      <div class="row" style="margin:0 0 8px">
+        <input id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="kg" style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px">
+        <button class="btn" style="width:90px" onclick="addW()">기록</button>
+      </div>
+      <div class="small" id="wSum">기록이 없습니다.</div>
+      <svg class="spark" id="wSpark" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="page" id="p-set">
+    <div class="card">
+      <h2>단식 플랜</h2>
+      <div class="presets" id="presets"></div>
+      <div class="set" style="margin-top:8px"><span>단식 시간</span><span class="num"><input id="fastH" type="number" min="1" max="96"> 시간</span></div>
+      <div class="set"><span>식사 시간<small>단식 종료 후 먹을 수 있는 시간</small></span><span class="num"><input id="eatH" type="number" min="1" max="23"> 시간</span></div>
+    </div>
+    <div class="card">
+      <h2>알림</h2>
+      <div class="set"><span>단식 종료 1시간 전</span><label class="sw"><input type="checkbox" id="al60"><span></span></label></div>
+      <div class="set"><span>단식 종료 30분 전</span><label class="sw"><input type="checkbox" id="al30"><span></span></label></div>
+      <div class="set"><span>목표 시간 도달</span><label class="sw"><input type="checkbox" id="alGoal"><span></span></label></div>
+      <div class="set"><span>식사 시간 종료 30분 전·종료<small>식사 마감을 지키도록 알림</small></span><label class="sw"><input type="checkbox" id="alEat"><span></span></label></div>
+      <div class="set"><span>상단 알림창에 진행 상태 유지<small>단식/식사 중 상태를 알림창에 고정</small></span><label class="sw"><input type="checkbox" id="ongoing"><span></span></label></div>
+      <div class="set"><span>식사 시간 끝나면 단식 자동 시작</span><label class="sw"><input type="checkbox" id="autoFast"><span></span></label></div>
+      <button class="btn ghost webonly" style="margin-top:8px" id="permBtn" onclick="askPerm()">알림 권한 허용</button>
+      <button class="btn line webonly" style="margin-top:8px" onclick="exportIcs()">현재 일정 캘린더 알람으로 내보내기</button>
+      <div class="warn webonly">앱을 완전히 종료하면 휴대폰이 웹앱 알림을 늦추거나 막을 수 있습니다. 확실하게 받으려면 단식 시작 후 위 버튼으로 캘린더 알람도 함께 등록하세요.</div>
+    </div>
+    <div class="card">
+      <h2>실천 경고</h2>
+      <div class="set"><span>규칙 위반 경고<small>조기 종료·식사 마감 초과·단식 중 섭취를 기록하고 경고</small></span><label class="sw"><input type="checkbox" id="warn"><span></span></label></div>
+      <div class="set"><span>경고 기준<small>최근 7일 동안 이 횟수 이상 어기면 경고 팝업</small></span><span class="num"><input id="warnN" type="number" min="1" max="7"> 회</span></div>
+      <button class="btn line" style="margin-top:8px" onclick="showWarn(true)">현재 경고 상태 보기</button>
+    </div>
+    <div class="card nativeonly">
+      <h2>알람 안정성 점검</h2>
+      <div class="set"><span>알림 허용</span><span><span class="chk" id="ck-notif"></span> <button class="btn line" style="width:auto;padding:6px 12px;font-size:13px" onclick="Android.openNotif()">설정</button></span></div>
+      <div class="set"><span>정확한 알람 권한</span><span><span class="chk" id="ck-exact"></span> <button class="btn line" style="width:auto;padding:6px 12px;font-size:13px" onclick="Android.openExact()">설정</button></span></div>
+      <div class="set"><span>잠금화면 전체 알람<small>목표 시각에 화면을 켜고 알람 표시</small></span><span><span class="chk" id="ck-fsi"></span> <button class="btn line" style="width:auto;padding:6px 12px;font-size:13px" onclick="Android.openFsi()">설정</button></span></div>
+      <div class="set"><span>배터리 최적화 제외<small>삼성 절전 기능에 의한 지연 방지</small></span><span><span class="chk" id="ck-battery"></span> <button class="btn line" style="width:auto;padding:6px 12px;font-size:13px" onclick="Android.openBattery()">설정</button></span></div>
+      <div class="small" id="nextAlarm" style="margin-top:8px"></div>
+      <button class="btn ghost" style="margin-top:10px" onclick="Android.testAlarm(10);flash('10초 뒤 알람이 울립니다. 화면을 꺼서 확인해보세요')">알람 테스트 (10초 후)</button>
+      <div class="warn">알람은 휴대폰 시계 알람과 같은 방식으로 예약되어 앱을 종료하거나 재부팅해도 울립니다.</div>
+    </div>
+    <div class="card">
+      <h2>데이터</h2>
+      <div class="row" style="margin:0">
+        <button class="btn line" onclick="backup()">백업 저장</button>
+        <button class="btn line" onclick="document.getElementById('rf').click()">백업 불러오기</button>
+      </div>
+      <input type="file" id="rf" accept=".json" hidden onchange="restore(this)">
+      <div class="warn">당뇨·저혈압 등 질환이 있거나 약을 복용 중이면 장시간 단식 전 의사와 상의하세요. 어지러움·두근거림이 있으면 단식을 중단하세요.</div>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <button class="on" data-p="timer" onclick="go('timer')"><span>⏱</span>타이머</button>
+  <button data-p="log" onclick="go('log')"><span>📈</span>기록</button>
+  <button data-p="set" onclick="go('set')"><span>⚙</span>설정</button>
+</nav>
+
+<dialog id="dlg2"><div id="d2msg" class="d2msg"></div><div id="d2btns" style="margin-top:8px"></div></dialog>
+<dialog id="guide" class="sheet">
+  <div class="gh"><b>음식 가이드</b><button class="x" onclick="$('guide').close()">✕</button></div>
+  <div class="rule"><b>원칙:</b> 칼로리가 있으면 단식이 깨집니다. 단식 중에는 물·블랙커피·무가당 차만 안전합니다.</div>
+  <input id="gq" placeholder="음식 검색 (예: 제로콜라, 라떼, 소주)" oninput="renderGuide()">
+  <div class="tabs" id="gtabs"></div>
+  <div id="glist"></div>
+  <div class="warn">일반적인 정보입니다. 당뇨·혈압 등 질환이 있거나 약을 복용 중이면 의사와 상의하세요.</div>
+</dialog>
+<dialog id="dlg"><p id="dlgMsg"></p><input id="dlgIn"><div class="row"><button class="btn line" id="dlgNo">취소</button><button class="btn" id="dlgYes">확인</button></div></dialog>
+
+<script>
+const H=3600000, M=60000, KEY='ifast_v1';
+const $=id=>document.getElementById(id);
+const def=()=>({set:{fastH:16,eatH:8,al60:true,al30:true,alGoal:true,alEat:true,ongoing:true,autoFast:false,warn:true,warnN:2},cur:{phase:'idle'},hist:[],wt:[],water:{d:'',n:0},viol:[],lastWarnDay:''});
+let S;
+try{S=Object.assign(def(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=def()}
+S.set=Object.assign(def().set,S.set);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const PRESETS=[[14,10,'입문'],[16,8,'기본'],[18,6,'중급'],[20,4,'전사'],[23,1,'1일 1식'],[36,8,'36시간']];
+const STAGES=[[0,'소화·흡수 중 — 혈당이 올라간 상태'],[4,'혈당 안정 — 인슐린이 내려가는 중'],[12,'저장 당 소모 — 지방 사용이 늘어나기 시작'],[16,'지방 연소 구간 — 16시간 목표 달성 구간'],[18,'케톤 생성 증가 — 지방 대사 활발'],[24,'장시간 단식 — 컨디션을 잘 살피세요']];
+const TIPS_FAST=['물 한 컵을 천천히 마셔 보세요. 배고픔은 보통 15~20분이면 지나갑니다.','블랙커피, 무가당 차, 탄산수는 단식을 깨지 않습니다.','10분 산책이나 스트레칭으로 주의를 돌려보세요.','양치를 하면 먹고 싶은 마음이 줄어듭니다.','배고픔은 파도처럼 왔다가 갑니다. 지금이 고비입니다.'];
+const TIPS_EAT=['첫 끼는 단백질과 채소부터 — 급하게 많이 먹지 않도록.','식사 시간이 끝나기 전 마지막 끼니를 미리 계획하세요.','단 음료·야식은 다음 단식을 힘들게 만듭니다.','천천히, 20분 이상 씹어 드세요.'];
+
+const pad=n=>String(n).padStart(2,'0');
+const dur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000);return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`};
+const hm=ms=>{const m=Math.round(Math.max(0,ms)/M);return Math.floor(m/60)+'시간 '+(m%60)+'분'};
+const clock=t=>{const d=new Date(t),now=new Date();const day=d.toDateString()===now.toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' ';return day+pad(d.getHours())+':'+pad(d.getMinutes())};
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+
+/* ---------- 동작 ---------- */
+function startFast(at=Date.now()){S.cur={phase:'fast',start:at,target:at+S.set.fastH*H,fired:{}};save();schedule();render();statusNote(true)}
+function startEat(at=Date.now()){S.cur={phase:'eat',start:at,target:at+S.set.eatH*H,fired:{}};save();schedule();render();statusNote(true)}
+async function mainAction(){
+  const c=S.cur,now=Date.now();
+  if(c.phase==='idle') return startFast();
+  if(c.phase==='fast'){
+    const left=c.target-now;
+    if(left>0){
+      const ne=recentViol().filter(v=>v.type==='early').length;
+      const wt=S.set.warn&&left>GRACE?`<br><br><span style="color:var(--red)">지금 끝내면 <b>조기 종료</b>로 기록됩니다.${ne?`<br>최근 7일 이미 ${ne}회 조기 종료했습니다.`:''}</span>`:'';
+      const ok=await ask(`목표까지 <b>${hm(left)}</b> 남았습니다.<br>지금 단식을 끝낼까요?${wt}`,null,'그래도 종료');
+      if(!ok) return;
+    }
+    S.hist.unshift({s:c.start,e:now,goal:(c.target-c.start)/H,ok:now>=c.target});
+    S.hist=S.hist.slice(0,365);
+    startEat();
+    if(left>GRACE)addViol('early',left/M);
+    if(window.Android&&Android.adBreak)setTimeout(()=>{try{Android.adBreak()}catch(e){}},1200);
+    return;
+  }
+  if(c.phase==='eat'){
+    if(!c.late&&!S.set.autoFast&&now>=c.target+30*M)return lateAsk();
+    const v=c.late&&S.viol.find(x=>x.type==='late'&&x.t>=c.start);
+    if(v){v.min=Math.round((now-c.target)/M);save()}
+    return startFast();
+  }
+}
+function extend(h){if(S.cur.phase==='idle')return;S.cur.target+=h*H;resetFired();save();schedule();render();statusNote(true);flash(`목표를 ${h}시간 늘렸습니다`)}
+async function openExt(){const v=await ask('몇 시간 늘릴까요?','3');const h=parseFloat(v);if(h>0&&h<72)extend(h)}
+async function openStart(){
+  const d=new Date(S.cur.start);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+  const v=await ask('시작 시각을 입력하세요',d.toISOString().slice(0,16),'저장','datetime-local');
+  if(!v)return;const t=new Date(v).getTime();if(isNaN(t)||t>Date.now())return flash('미래 시각은 입력할 수 없습니다');
+  const len=S.cur.target-S.cur.start;S.cur.start=t;S.cur.target=t+len;resetFired();save();schedule();render();statusNote(true);
+}
+async function cancelCur(){if(await ask('현재 진행을 기록 없이 취소할까요?',null,'취소하기')){S.cur={phase:'idle'};save();render();clearStatus()}}
+function resetFired(){const f=S.cur.fired||{};marks().forEach(([k,m])=>{if(Date.now()<S.cur.target-m*M)delete f[k]});S.cur.fired=f}
+
+/* ---------- 알림 ---------- */
+function marks(){
+  const s=S.set;
+  if(S.cur.phase==='fast')return [['a60',60,s.al60,'단식 종료 1시간 전','조금만 더 버티세요.'],['a30',30,s.al30,'단식 종료 30분 전','곧 식사 시간입니다.'],['goal',0,s.alGoal,'🎉 단식 목표 달성','앱에서 단식을 종료하고 식사를 시작하세요.']];
+  if(S.cur.phase==='eat')return [['e30',30,s.alEat,'식사 시간 30분 남음','마지막 끼니를 마무리하세요.'],['eend',0,s.alEat,'식사 시간 종료','지금부터 단식입니다.']];
+  return [];
+}
+async function reg(){try{return await navigator.serviceWorker?.ready}catch(e){return null}}
+async function notify(title,body,tag,extra={}){
+  if(!('Notification'in window)||Notification.permission!=='granted')return;
+  const r=await reg();const o=Object.assign({body,tag,icon:'icon-192.png',badge:'badge-96.png',vibrate:[400,150,400],requireInteraction:true,renotify:true},extra);
+  if(r)r.showNotification(title,o);else new Notification(title,o);
+}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.start(a.currentTime+t);o.stop(a.currentTime+t+.3)})}catch(e){}navigator.vibrate&&navigator.vibrate([400,150,400])}
+function check(){
+  const c=S.cur;if(c.phase==='idle')return;const now=Date.now();c.fired=c.fired||{};
+  for(const [k,m,on,t,b] of marks()){
+    const at=c.target-m*M;
+    if(!c.fired[k]&&now>=at){c.fired[k]=1;save();
+      if(on&&now-at<10*M){notify(t,b,'al-'+k);if(document.visibilityState==='visible'){beep();flash(t)}}
+    }
+  }
+  if(c.phase==='eat'&&now>=c.target&&S.set.autoFast){startFast(c.target);flash('식사 시간 종료 — 단식을 자동 시작했습니다')}
+  else if(c.phase==='eat'&&!S.set.autoFast&&!c.late&&now>=(c.askAt||c.target+30*M)&&!anyDlg()){c.askAt=now+30*M;save();lateAsk()}
+}
+// 지원 기기(일부 안드로이드 크롬)는 앱이 꺼져 있어도 예약 알림 사용
+async function schedule(){
+  if(!('showTrigger'in Notification.prototype)||Notification.permission!=='granted')return;
+  const r=await reg();if(!r)return;
+  for(const [k,m,on,t,b] of marks()){const at=S.cur.target-m*M;if(on&&at>Date.now()){try{r.showNotification(t,{body:b,tag:'al-'+k,icon:'icon-192.png',badge:'badge-96.png',requireInteraction:true,showTrigger:new TimestampTrigger(at)})}catch(e){}}}
+}
+let lastStatus=0;
+function statusNote(force){
+  if(!S.set.ongoing||S.cur.phase==='idle')return;
+  if(!force&&Date.now()-lastStatus<60000)return;lastStatus=Date.now();
+  const c=S.cur,now=Date.now(),f=c.phase==='fast',left=c.target-now;
+  const title=f?(left>0?`🔥 단식 중 · ${hm(left)} 남음`:`✅ 단식 목표 달성 · +${hm(-left)}`):(left>0?`🍽 식사 시간 · ${hm(left)} 남음`:'⛔ 식사 시간 종료 — 단식하세요');
+  const body=f?`목표 ${clock(c.target)} · 경과 ${hm(now-c.start)}`:`식사 마감 ${clock(c.target)}`;
+  notify(title,body,'status',{silent:true,renotify:false,vibrate:[]});
+}
+async function clearStatus(){const r=await reg();if(!r)return;(await r.getNotifications({tag:'status'})).forEach(n=>n.close())}
+async function askPerm(){if(!('Notification'in window))return flash('이 브라우저는 알림을 지원하지 않습니다');const p=await Notification.requestPermission();permUI();if(p==='granted'){schedule();statusNote(true);flash('알림이 켜졌습니다')}}
+function permUI(){const b=$('permBtn');const p=('Notification'in window)?Notification.permission:'denied';b.textContent=p==='granted'?'알림 권한 허용됨 ✓':p==='denied'?'알림 차단됨 — 휴대폰 설정에서 허용 필요':'알림 권한 허용';b.disabled=p==='granted'}
+
+/* ---------- 캘린더(.ics) ---------- */
+function exportIcs(){
+  const c=S.cur;if(c.phase==='idle')return flash('단식 또는 식사 시간을 먼저 시작하세요');
+  const z=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const al=(min,txt)=>`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${txt}\r\nTRIGGER:${min?'-PT'+min+'M':'PT0M'}\r\nEND:VALARM\r\n`;
+  let alarms='',title;
+  if(c.phase==='fast'){title='단식 종료 (목표 달성)';if(S.set.al60)alarms+=al(60,'단식 종료 1시간 전');if(S.set.al30)alarms+=al(30,'단식 종료 30분 전');if(S.set.alGoal)alarms+=al(0,'단식 목표 달성')}
+  else{title='식사 시간 종료 — 단식 시작';if(S.set.alEat)alarms+=al(30,'식사 시간 30분 남음')+al(0,'식사 시간 종료')}
+  if(!alarms)alarms=al(0,title);
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//IF Timer//KO\r\nBEGIN:VEVENT\r\nUID:${c.target}@iftimer\r\nDTSTAMP:${z(Date.now())}\r\nDTSTART:${z(c.target)}\r\nDTEND:${z(c.target+15*M)}\r\nSUMMARY:${title}\r\n${alarms}END:VEVENT\r\nEND:VCALENDAR\r\n`;
+  const file=new File([ics],'fasting-alarm.ics',{type:'text/calendar'});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title}).catch(()=>{});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()}
+}
+
+/* ---------- 화면 ---------- */
+function render(){
+  const c=S.cur,now=Date.now(),ring=$('ring'),L=703.7;
+  $('planChip').textContent=S.set.fastH+':'+S.set.eatH;
+  const lbl=$('stateLbl'),btn=$('mainBtn');
+  $('extRow').style.display=c.phase==='fast'?'flex':'none';
+  $('subRow').style.display=c.phase==='idle'?'none':'flex';
+  $('stageCard').style.display=c.phase==='fast'?'block':'none';
+  $('tipCard').style.display=c.phase==='idle'?'none':'block';
+  $('slipBtn').style.display=c.phase==='fast'?'block':'none';
+  $('guideBtn').textContent=c.phase==='eat'?'🍽 식사 시간 가이드 · 단식 중 음식':'🥗 단식 중 먹어도 되는 것 · 안 되는 것';
+  if(c.phase==='idle'){
+    lbl.className='state idle';lbl.textContent='대기 중';$('bigTime').textContent=pad(S.set.fastH)+':00:00';
+    $('subTime').textContent=`${S.set.fastH}시간 단식 · ${S.set.eatH}시간 식사`;ring.style.strokeDashoffset=L;
+    $('t1').textContent='-';$('t2').textContent='-';btn.textContent='단식 시작';btn.className='btn';return;
+  }
+  const total=c.target-c.start,el=now-c.start,left=c.target-now,p=Math.min(1,el/total);
+  ring.style.strokeDashoffset=L*(1-p);
+  if(c.phase==='fast'){
+    lbl.className='state';lbl.textContent=left>0?'단식 중':'목표 달성 ✓';ring.style.stroke=left>0?'var(--brand)':'var(--ok)';
+    $('bigTime').textContent=left>0?dur(left):'+'+dur(-left);
+    $('subTime').textContent=left>0?`경과 ${dur(el)} · ${Math.floor(p*100)}%`:`경과 ${dur(el)} — 더 이어가도 됩니다`;
+    $('t1l').textContent='단식 시작';$('t2l').textContent='목표 종료';
+    btn.textContent=left>0?'단식 종료하기':'단식 종료 · 식사 시작';btn.className=left>0?'btn line':'btn';
+    const h=el/H;let st=STAGES[0][1];STAGES.forEach(([a,t])=>{if(h>=a)st=t});$('stageTxt').textContent=st;
+    $('tipTitle').textContent='배고플 때';$('tipTxt').textContent=TIPS_FAST[Math.floor(now/(10*M))%TIPS_FAST.length];
+  }else{
+    lbl.className='state eat';lbl.textContent=left>0?'식사 가능 시간':'식사 시간 종료';ring.style.stroke='var(--eat)';
+    $('bigTime').textContent=left>0?dur(left):'+'+dur(-left);
+    $('subTime').textContent=left>0?'식사 마감까지 남은 시간':'지금 단식을 시작하세요';
+    $('t1l').textContent='식사 시작';$('t2l').textContent='식사 마감';
+    btn.textContent='단식 시작';btn.className=left>0?'btn eat':'btn';
+    $('tipTitle').textContent='식사 시간 팁';$('tipTxt').textContent=TIPS_EAT[Math.floor(now/(10*M))%TIPS_EAT.length];
+  }
+  $('t1').textContent=clock(c.start);$('t2').textContent=clock(c.target);
+}
+function renderWater(){const t=dkey(Date.now());if(S.water.d!==t)S.water={d:t,n:0};$('waterTxt').textContent=`${S.water.n} / 8잔 `+'💧'.repeat(Math.min(S.water.n,8))}
+function water(d){renderWater();S.water.n=Math.max(0,S.water.n+d);save();renderWater()}
+function renderLog(){renderViol();
+  const h=S.hist;
+  // 연속 달성: 종료일 기준 하루라도 목표 달성한 날이 이어진 일수
+  const okDays=new Set(h.filter(x=>x.ok).map(x=>dkey(x.e)));let st=0,d=new Date();
+  if(!okDays.has(dkey(d)))d.setDate(d.getDate()-1);
+  while(okDays.has(dkey(d))){st++;d.setDate(d.getDate()-1)}
+  $('stStreak').textContent=st;
+  const r=h.filter(x=>Date.now()-x.e<30*24*H);
+  $('stRate').textContent=r.length?Math.round(r.filter(x=>x.ok).length/r.length*100)+'%':'-';
+  $('stAvg').textContent=r.length?(r.reduce((a,x)=>a+(x.e-x.s),0)/r.length/H).toFixed(1)+'h':'-';
+  $('histList').innerHTML=h.length?h.slice(0,14).map(x=>{const hr=(x.e-x.s)/H,w=Math.min(100,hr/x.goal*100);const d=new Date(x.e);
+    return `<div class="hrow"><span>${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}</span><div class="bar"><i class="${x.ok?'ok':''}" style="width:${w}%"></i></div><b style="text-align:right">${hr.toFixed(1)}h${x.ok?' ✓':''}</b></div>`}).join(''):'<span class="small">기록이 없습니다.</span>';
+  const w=S.wt;
+  if(!w.length){$('wSum').textContent='기록이 없습니다.';$('wSpark').innerHTML='';return}
+  const last=w[w.length-1],diff=(last.kg-w[0].kg).toFixed(1);
+  $('wSum').innerHTML=`현재 <b>${last.kg}kg</b> (${last.d}) · 시작 대비 <b>${diff>0?'+':''}${diff}kg</b>`;
+  const v=w.slice(-30).map(x=>x.kg),mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
+  const pts=v.map((k,i)=>`${v.length<2?150:i/(v.length-1)*290+5},${62-(k-mn)/rg*54}`).join(' ');
+  $('wSpark').innerHTML=`<polyline points="${pts}" fill="none" stroke="var(--brand)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+}
+function addW(){const k=parseFloat($('wIn').value);if(!(k>20&&k<300))return flash('체중을 확인하세요');const d=dkey(Date.now());S.wt=S.wt.filter(x=>x.d!==d);S.wt.push({d,kg:k});S.wt.sort((a,b)=>a.d<b.d?-1:1);save();$('wIn').value='';renderLog();flash('체중을 기록했습니다')}
+function renderSet(){
+  $('presets').innerHTML=PRESETS.map(([f,e,n])=>`<button class="${S.set.fastH===f&&S.set.eatH===e?'on':''}" onclick="setPlan(${f},${e})">${f}:${e}<small>${n}</small></button>`).join('');
+  $('fastH').value=S.set.fastH;$('eatH').value=S.set.eatH;$('warnN').value=S.set.warnN;
+  ['al60','al30','alGoal','alEat','ongoing','autoFast','warn'].forEach(k=>$(k).checked=S.set[k]);permUI();
+}
+function setPlan(f,e){S.set.fastH=f;S.set.eatH=e;applyPlanToCurrent();save();renderSet();render()}
+function applyPlanToCurrent(){const c=S.cur;if(c.phase==='fast'){c.target=c.start+S.set.fastH*H;resetFired();schedule()}else if(c.phase==='eat'){c.target=c.start+S.set.eatH*H;resetFired();schedule()}statusNote(true)}
+$('fastH').onchange=e=>{const v=Math.round(+e.target.value);if(v>=1&&v<=96){S.set.fastH=v;if(v<24)S.set.eatH=24-v;applyPlanToCurrent();save()}renderSet();render()};
+$('eatH').onchange=e=>{const v=Math.round(+e.target.value);if(v>=1&&v<=23){S.set.eatH=v;applyPlanToCurrent();save()}renderSet();render()};
+['al60','al30','alGoal','alEat','ongoing','autoFast','warn'].forEach(k=>$(k).onchange=e=>{S.set[k]=e.target.checked;save();if(k==='ongoing')e.target.checked?statusNote(true):clearStatus();if(!NATIVE&&e.target.checked&&'Notification'in window&&Notification.permission==='default')askPerm();schedule();renderWarn()});
+
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='fasting-backup-'+dkey(Date.now())+'.json';a.click()}
+function restore(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);S=Object.assign(def(),d);S.set=Object.assign(def().set,S.set);save();renderAll();flash('백업을 불러왔습니다')}catch(e){flash('파일을 읽을 수 없습니다')}})}
+
+function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));if(p==='log')renderLog();if(p==='set')renderSet();scrollTo(0,0)}
+let ft;function flash(t){const b=$('banner');b.textContent=t;b.style.display='block';clearTimeout(ft);ft=setTimeout(()=>b.style.display='none',3500)}
+function ask(msg,val,yes='확인',type='text'){return new Promise(res=>{const d=$('dlg'),i=$('dlgIn');$('dlgMsg').innerHTML=msg;i.style.display=val==null?'none':'block';i.type=type;i.value=val??'';$('dlgYes').textContent=yes;
+  $('dlgYes').onclick=()=>{d.close();res(val==null?true:i.value)};$('dlgNo').onclick=()=>{d.close();res(val==null?false:null)};d.showModal()})}
+function renderAll(){render();renderWater();renderSet();renderLog();renderWarn()}
+
+
+
+/* ---------- 실천 경고 ---------- */
+const GRACE=10*M;
+const VT={early:'조기 종료',late:'식사 마감 초과',slip:'단식 중 섭취'};
+const anyDlg=()=>$('dlg').open||$('dlg2').open||$('guide').open;
+const mins=m=>{m=Math.round(m);return m>=60?Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':''):m+'분'};
+function recentViol(days=7){return (S.viol||[]).filter(v=>Date.now()-v.t<days*24*H)}
+function warnLevel(){if(!S.set.warn)return 0;const n=recentViol().length,N=S.set.warnN;return n>=N+2?3:n>=N?2:n>=1?1:0}
+function addViol(type,min){
+  if(!S.set.warn)return;
+  S.viol.unshift({t:Date.now(),type,min:Math.round(min||0)});S.viol=S.viol.slice(0,300);save();
+  renderWarn();if(NATIVE)syncNative();
+  const lv=warnLevel();
+  if(lv>=2)setTimeout(()=>showWarn(true),400);
+  else flash(`${VT[type]} 기록됨 — 최근 7일 ${recentViol().length}회 (경고 기준 ${S.set.warnN}회)`);
+}
+function lowerPlan(){const c=PRESETS.filter(p=>p[0]+p[1]===24&&p[0]<S.set.fastH);return c.length?c[c.length-1]:null}
+function maybeWarn(){if(warnLevel()>=2&&S.lastWarnDay!==dkey(Date.now())&&!anyDlg())showWarn()}
+async function showWarn(force){
+  const r=recentViol(),N=S.set.warnN,lv=warnLevel();
+  if(lv<2){if(force)await choose(`<b style="font-size:17px">실천 상태</b><br><br>최근 7일 규칙 위반 <b>${r.length}회</b> (경고 기준 ${N}회)${S.set.warn?'':'<br><span class="small">실천 경고가 꺼져 있습니다.</span>'}<br><br>${r.length?'아직 경고 기준 전입니다. 다음 단식은 목표까지 가봅시다.':'잘 지키고 있습니다.'}`,['확인']);return}
+  const cnt={early:0,late:0,slip:0};r.forEach(v=>cnt[v.type]++);
+  const parts=Object.keys(cnt).filter(k=>cnt[k]).map(k=>`${VT[k]} ${cnt[k]}회`).join(' · ');
+  const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  const advice={
+    early:'목표 직전 2~3시간이 가장 힘든 구간입니다. 이때 물·블랙커피를 마시고 10분 걸으면서 넘기세요. 종료 버튼은 목표 알람이 울린 뒤에 누르세요.',
+    late:'식사 마감 30분 전 알림이 오면 그 끼니를 마지막으로 정리하세요. 마감 이후 야식이 반복되면 단식 효과가 거의 사라집니다.',
+    slip:'단식 중 섭취는 대부분 습관적인 간식입니다. 먹기 전에 음식 가이드에서 먹어도 되는 것인지 먼저 확인하세요.'}[top];
+  const easier=lowerPlan();
+  const head=lv>=3?'⛔ 단식 실천 경고 (반복)':'⚠ 단식 실천 경고';
+  const extra=lv>=3?`<br><br><b>경고 기준(${N}회)을 크게 넘었습니다.</b> 지금 플랜이 버겁다면 한 단계 낮춰 꾸준히 지키는 편이 감량에 더 효과적입니다.`:'';
+  S.lastWarnDay=dkey(Date.now());save();
+  const btns=['다시 지켜보겠습니다'];if(easier)btns.push(`플랜 한 단계 낮추기 (${easier[0]}:${easier[1]})`);btns.push('위반 기록 보기');
+  const i=await choose(`<b style="font-size:18px;color:var(--red)">${head}</b><br><br>최근 7일 동안 단식 규칙을 <b>${r.length}회</b> 지키지 못했습니다.<br><span class="small">${parts}</span><br><br>${advice}${extra}`,btns,'danger');
+  if(easier&&i===1){setPlan(easier[0],easier[1]);flash(`플랜 변경: ${easier[0]}:${easier[1]}`)}
+  if(i===btns.length-1)go('log');
+}
+function renderWarn(){
+  const el=$('warnCard'),lv=warnLevel(),r=recentViol(),N=S.set.warnN;
+  if(!S.set.warn){el.style.display='none';return}
+  if(lv===0){
+    const ok7=S.hist.filter(x=>Date.now()-x.e<7*24*H&&x.ok).length;
+    if(ok7>=3){el.className='warncard good';el.innerHTML=`✅ 최근 7일 위반 없이 목표 달성 ${ok7}회`;el.style.display='flex'}else el.style.display='none';
+    return;
+  }
+  el.className='warncard lv'+lv;
+  const msg=lv===1?`최근 7일 규칙 위반 <b>${r.length}회</b> · ${N}회부터 경고합니다.`:lv===2?`⚠ 최근 7일 위반 <b>${r.length}회</b> — 경고 기준(${N}회) 도달`:`⛔ 최근 7일 위반 <b>${r.length}회</b> — 반복 경고`;
+  el.innerHTML=`<div>${msg}</div><button onclick="showWarn(true)">자세히</button>`;el.style.display='flex';
+}
+function renderViol(){
+  const r=recentViol(),r30=recentViol(30);
+  $('vSum').innerHTML=`최근 7일 <b>${r.length}회</b> · 30일 <b>${r30.length}회</b> · 경고 기준 7일 ${S.set.warnN}회`;
+  $('vList').innerHTML=(S.viol||[]).slice(0,10).map(v=>{const d=new Date(v.t);const det=v.type==='early'?mins(v.min)+' 남기고':v.type==='late'?mins(v.min)+' 초과':'';
+    return `<div class="vrow"><span>${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span>${VT[v.type]}</span><b>${det}</b></div>`}).join('')||'<span class="small">위반 기록이 없습니다.</span>';
+}
+async function lateAsk(){
+  const c=S.cur;if(c.phase!=='eat'||anyDlg())return;
+  const i=await choose(`<b style="font-size:17px">식사 마감(${clock(c.target)})이 지났습니다</b><br><br>마감 시각까지 식사를 마쳤나요?`,
+    [`네, ${clock(c.target)}부터 단식으로 기록`,'아니요, 늦게까지 먹었습니다 (지금부터 단식)','아직 먹고 있습니다']);
+  const now=Date.now();
+  if(i===0){startFast(c.target);flash(`${clock(c.target)}부터 단식을 시작했습니다`)}
+  else if(i===1){startFast(now);addViol('late',(now-c.target)/M)}
+  else if(i===2){c.late=1;save();addViol('late',(now-c.target)/M)}
+  else{c.askAt=now+30*M;save()}
+}
+async function slip(){
+  const i=await choose(`<b style="font-size:17px">단식 중 무엇을 드셨나요?</b><br><br>물·블랙커피·무가당 차는 괜찮습니다. 칼로리가 있는 음식·음료였다면 단식이 깨진 것입니다.`,
+    ['먹어도 되는 것인지 먼저 확인','칼로리 있는 걸 먹었습니다 — 지금부터 다시 시작','칼로리 있는 걸 먹었습니다 — 기록만 하고 계속','취소']);
+  const c=S.cur,now=Date.now();
+  if(i===0)openGuide('ok');
+  else if(i===1&&c.phase==='fast'){S.hist.unshift({s:c.start,e:now,goal:(c.target-c.start)/H,ok:false});startFast(now);addViol('slip')}
+  else if(i===2)addViol('slip');
+}
+function choose(msg,btns,cls=''){return new Promise(res=>{const d=$('dlg2');if(d.open)d.close();d.className=cls;$('d2msg').innerHTML=msg;
+  const w=$('d2btns');w.innerHTML='';btns.forEach((t,i)=>{const b=document.createElement('button');b.className='btn'+(i?' line':'');b.style.marginTop='8px';b.textContent=t;b.onclick=()=>{d.close();res(i)};w.appendChild(b)});
+  d.oncancel=()=>res(-1);d.showModal()})}
+$('warnN').onchange=e=>{const v=Math.round(+e.target.value);if(v>=1&&v<=7){S.set.warnN=v;save()}renderSet();renderWarn();if(NATIVE)syncNative()};
+
+/* ---------- 음식 가이드 ---------- */
+const FOODS=[
+ ['ok','물','단식 중 가장 중요합니다. 하루 1.5~2L를 나눠서 마시세요.','생수 맹물 온수'],
+ ['ok','탄산수 (무가당)','포만감에 도움이 됩니다. 당·감미료가 없는 제품만 해당합니다.','트레비 씨그램 탄산'],
+ ['ok','블랙커피 · 아메리카노','설탕·시럽·우유·크림 없이. 공복에 속이 쓰리면 양을 줄이세요.','커피 에스프레소 콜드브루'],
+ ['ok','녹차 · 보리차 · 옥수수수염차','무가당 차는 모두 괜찮습니다.','차 홍차 우롱차 현미녹차 둥굴레차'],
+ ['ok','허브차','페퍼민트·캐모마일·루이보스 등. 카페인이 없어 저녁 단식에 좋습니다.','루이보스 캐모마일 페퍼민트'],
+ ['ok','소금 한 꼬집 · 무칼로리 전해질','18시간 이상 단식할 때 어지러움을 줄이는 데 도움이 됩니다.','전해질 소금물'],
+ ['ok','처방약','의사 지시대로 복용하세요. 식후 복용약은 의사와 상의하세요.','약'],
+ ['warn','제로 콜라 · 제로 사이다','칼로리는 없지만 단맛이 식욕을 자극할 수 있습니다. 하루 1캔 이내로.','제로콜라 펩시제로 코카콜라제로 제로음료 다이어트콜라'],
+ ['warn','인공감미료 (스테비아·알룰로스 등)','개인차가 있습니다. 넣은 뒤 배고픔이 심해지면 끊으세요.','감미료 스테비아 알룰로스 에리스리톨 수크랄로스'],
+ ['warn','무설탕 껌','허기를 달랠 정도로 소량만. 오래 씹으면 위산이 분비됩니다.','껌 자일리톨'],
+ ['warn','레몬물','물에 레몬 한 조각 정도는 괜찮습니다. 즙을 많이 넣으면 당을 섭취하게 됩니다.','레몬'],
+ ['warn','사과식초 희석수','1스푼을 물에 희석해서. 원액은 위·치아를 상하게 합니다.','식초 애사비'],
+ ['warn','영양제 · 비타민','공복에는 속이 불편할 수 있습니다. 지용성 비타민(A·D·E·K)·오메가3는 식사 때 드세요.','비타민 오메가3 유산균'],
+ ['no','밥·빵·면 등 모든 식사','소량이라도 단식이 깨집니다.','밥 빵 면 라면 김밥'],
+ ['no','과자 · 견과류 · 과일','한 줌도 칼로리가 있어 단식이 중단됩니다.','간식 아몬드 바나나 사과 고구마'],
+ ['no','우유 · 두유 · 라떼 · 믹스커피','커피에 우유나 크림이 들어가면 단식이 깨집니다.','카페라떼 카푸치노 믹스커피 바닐라라떼 프라푸치노'],
+ ['no','과일주스 · 스무디 · 이온음료','당이 많아 혈당과 인슐린을 바로 올립니다.','주스 포카리 게토레이 스무디 착즙'],
+ ['no','에너지 드링크 · 가당 음료','당이 들어 있습니다. 무설탕 제품은 주의 항목을 참고하세요.','핫식스 레드불 박카스 비타500 콜라 사이다'],
+ ['no','설탕·꿀·시럽 넣은 차·커피','소량이라도 단식이 깨집니다.','유자차 꿀차 시럽'],
+ ['no','술 (소주·맥주·막걸리·와인)','칼로리가 높고 식욕을 키워 다음 날 단식까지 무너뜨립니다.','술 소주 맥주 막걸리 와인 하이볼 양주'],
+ ['no','프로틴 쉐이크 · BCAA','단백질·아미노산도 인슐린을 올립니다. 식사 시간에 드세요.','단백질 프로틴 보충제'],
+ ['no','방탄커피 (버터·MCT오일)','칼로리가 높아 엄밀히는 단식이 아닙니다.','방탄커피 버터커피 MCT'],
+ ['no','사골국 · 국물류','칼로리와 단백질이 있어 단식이 중단됩니다.','국물 사골 곰탕'],
+ ['no','사탕 · 초콜릿 · 젤리','작은 양도 당 섭취입니다.','캔디 초콜릿 젤리'],
+ ['eat','첫 끼는 가볍게, 천천히','단식 후 첫 끼는 단백질·채소 위주로 20분 이상 천천히. 기름진 음식이나 폭식은 속을 불편하게 합니다.',''],
+ ['eat','단백질을 먼저','달걀·두부·생선·닭가슴살·살코기. 근손실을 막고 포만감이 오래갑니다.','단백질'],
+ ['eat','채소 → 단백질 → 탄수화물 순서','같은 양을 먹어도 혈당이 덜 오릅니다.',''],
+ ['eat','정제 탄수화물·단 음료 줄이기','흰빵·과자·떡·단 음료는 다음 단식 때 허기를 키웁니다.',''],
+ ['eat','마지막 끼니는 마감 30분 전까지','마감 직전에 급하게 먹는 습관을 막아줍니다.',''],
+ ['eat','회식·외식 날','안주는 고기·두부·회 같은 단백질 위주로, 술은 줄이세요. 다음 단식 시간을 짧게 조정하는 것도 방법입니다.','회식 술자리 외식'],
+ ['eat','물은 식사 시간에도 충분히','갈증을 배고픔으로 착각하는 경우가 많습니다.','']];
+const GTAB={ok:'✅ 가능',warn:'⚠ 주의',no:'⛔ 금지',eat:'🍽 식사 시간'};
+const GTAG={ok:'가능',warn:'주의',no:'금지',eat:'식사'};
+let gTab='ok';
+function openGuide(tab){gTab=tab||(S.cur.phase==='eat'?'eat':'ok');$('gq').value='';renderGuide();if(!$('guide').open)$('guide').showModal()}
+function renderGuide(){
+  $('gtabs').innerHTML=Object.keys(GTAB).map(k=>`<button class="${k===gTab?'on':''}" onclick="gTab='${k}';$('gq').value='';renderGuide()">${GTAB[k]}</button>`).join('');
+  const q=$('gq').value.replace(/\s/g,'').toLowerCase();
+  const list=q?FOODS.filter(f=>(f[1]+f[2]+f[3]).replace(/\s/g,'').toLowerCase().includes(q)):FOODS.filter(f=>f[0]===gTab);
+  $('glist').innerHTML=list.length?list.map(f=>`<div class="gi"><b>${q?`<span class="tag ${f[0]}">${GTAG[f[0]]}</span>`:''}${f[1]}</b>${f[2]?`<div>${f[2]}</div>`:''}</div>`).join('')
+    :'<div class="gi"><b>목록에 없는 음식입니다</b><div>설탕·우유·기름·곡물이 들어 있으면 단식이 깨진다고 보면 됩니다. 확실하지 않으면 식사 시간에 드세요.</div></div>';
+}
+
+/* ---------- 안드로이드 네이티브 연동 ---------- */
+const NATIVE=!!window.Android;
+function stObj(kind,a,b){
+  if(kind==='fast')return{title:'🔥 단식 중',text:`목표 ${clock(b)} · 남은 시간`,when:b,countdown:true};
+  if(kind==='done')return{title:'✅ 단식 목표 달성',text:'앱에서 단식 종료를 눌러 식사를 시작하세요 · 초과',when:b,countdown:false};
+  if(kind==='eat')return{title:'🍽 식사 가능 시간',text:`식사 마감 ${clock(b)} · 남은 시간`,when:b,countdown:true};
+  return{title:'⛔ 식사 시간 종료',text:'지금부터 단식하세요 · 경과',when:b,countdown:false};
+}
+function syncNative(){
+  if(!NATIVE)return;
+  const c=S.cur,s=S.set,list=[],now=Date.now(),on=s.ongoing;
+  const add=(id,at,kind,title,body,status)=>{if(at>now)list.push({id,at,kind,title,body,status:on&&status?status:null})};
+  const lvl=warnLevel();
+  const fastAlarms=(start,T)=>{
+    if(s.warn&&lvl>=2&&T-3*H>start+H)add('boost',T-3*H,'notify','⚠ 지금이 고비입니다',`최근 7일 ${recentViol().length}회 단식 규칙을 지키지 못했습니다. 목표 ${clock(T)}까지 3시간, 이번에는 끝까지 갑니다.`);
+    if(s.al60)add('a60',T-60*M,'notify','단식 종료 1시간 전',`목표 ${clock(T)}까지 1시간 남았습니다. 조금만 더 버티세요.`);
+    if(s.al30)add('a30',T-30*M,'notify','단식 종료 30분 전',`목표 ${clock(T)}까지 30분 남았습니다.`);
+    add('goal',T,s.alGoal?'ring':'silent','🎉 단식 목표 달성','앱에서 단식을 종료하고 식사를 시작하세요.',stObj('done',start,T));
+  };
+  let status=null;
+  if(c.phase==='fast'){fastAlarms(c.start,c.target);status=c.target>now?stObj('fast',c.start,c.target):stObj('done',c.start,c.target)}
+  else if(c.phase==='eat'){
+    const T=c.target;
+    if(s.alEat)add('e30',T-30*M,'notify','식사 시간 30분 남음','마지막 끼니를 마무리하세요.');
+    if(s.autoFast){
+      const T2=T+s.fastH*H;
+      add('eend',T,s.alEat?'ring':'silent','식사 시간 종료','단식을 자동으로 시작했습니다. 목표 '+clock(T2),stObj('fast',T,T2));
+      fastAlarms(T,T2);
+    }else{
+      add('eend',T,s.alEat?'ring':'silent','식사 시간 종료','지금부터 단식입니다. 앱에서 단식 시작을 눌러주세요.',stObj('over',T,T));
+      if(s.warn&&!c.late){
+        add('late30',T+30*M,'notify','⚠ 식사 마감 30분 지남','더 먹고 있다면 지금 멈추세요. 앱을 열어 단식 시작을 기록하세요.');
+        add('late60',T+60*M,'notify','⚠ 식사 마감 1시간 지남','단식 시작이 기록되지 않았습니다. 앱을 열어 확인하세요.');
+      }
+    }
+    status=T>now?stObj('eat',c.start,T):(s.autoFast?null:stObj('over',T,T));
+  }
+  list.sort((a,b)=>a.at-b.at);
+  try{Android.schedule(JSON.stringify(list));Android.setStatus(on&&status?JSON.stringify(status):'')}catch(e){}
+  nativeUI();
+}
+function nativeUI(){
+  if(!NATIVE)return;let i={};try{i=JSON.parse(Android.info())}catch(e){}
+  [['notif'],['exact'],['fsi'],['battery']].forEach(([k])=>{const el=$('ck-'+k);if(el){el.textContent=i[k]?'✓ 정상':'✗ 필요';el.className='chk '+(i[k]?'ok':'no')}});
+  const n=$('nextAlarm');if(n)n.textContent=i.next?'다음 예약 알람: '+clock(i.next):'예약된 알람 없음';
+}
+if(NATIVE){
+  document.body.classList.add('native');
+  schedule=syncNative;
+  statusNote=f=>{if(f)syncNative()};
+  clearStatus=syncNative;
+  notify=async()=>{};
+  beep=()=>{};
+  backup=()=>Android.share('단식 타이머 백업',JSON.stringify(S));
+  window.onNativeResume=()=>{check();renderAll();syncNative();setTimeout(maybeWarn,500)};
+}
+if(!NATIVE&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+renderAll();check();statusNote(true);if(NATIVE)syncNative();setTimeout(maybeWarn,800);
+setInterval(()=>{render();check();statusNote()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){check();renderAll();statusNote(true);if(!NATIVE)setTimeout(maybeWarn,500)}});
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+def ads = new Properties()
+file('ads.properties').withInputStream { ads.load(it) }
+def ksPath = System.getenv('UPLOAD_KEYSTORE_PATH')
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int
+
+android {
+    namespace = 'kr.squat100.app'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'kr.squat100.app'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 100 + runNo
+        versionName = '1.1.0'
+        manifestPlaceholders.putAll([
+            admobAppId    : ads.getProperty('ADMOB_APP_ID'),
+            bannerId      : ads.getProperty('BANNER_ID'),
+            interstitialId: ads.getProperty('INTERSTITIAL_ID')
+        ])
+    }
+
+    signingConfigs {
+        if (ksPath) {
+            upload {
+                storeFile = file(ksPath)
+                storePassword = System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias = System.getenv('UPLOAD_KEY_ALIAS')
+                keyPassword = System.getenv('UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = ksPath ? signingConfigs.upload : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    implementation 'androidx.activity:activity:1.10.1'
+}
