@@ -4,8 +4,8 @@
 
 | 앱 | 패키지 | 버전 | 광고 |
 |---|---|---|---|
-| 100일 스쿼트 챌린지 | `kr.squat100.app` | 1.1.0 | 하단 배너 + 전면 광고 |
-| 단식 타이머 | `com.kelvin.fasting` | 1.2.0 | 하단 배너 + 전면 광고 |
+| 100일 스쿼트 챌린지 | `kr.squat100.app` | 1.2.0 | 하단 배너 + 전면 광고 |
+| 단식 타이머 | `com.kelvin.fasting` | 1.3.0 | 하단 배너 + 전면 광고 |
 
 전면 광고는 스쿼트 '오늘 목표 달성' 직후, 단식 '종료' 직후에만 뜹니다. 최소 3분 간격, 하루 최대 3회, 앱 실행 후 1분 동안은 띄우지 않습니다. targetSdk 36(2026년 8월 31일부터 Play 신규 앱 필수), Android 15 이상의 전체 화면 대응, `USE_EXACT_ALARM`·`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 권한은 쓰지 않습니다.
 
@@ -35,6 +35,12 @@
 **⑤ 개인정보처리방침 공개 — 완료** (GitHub Pages, `main` / `/docs`, HTTP 200 확인)
 - https://yuntae1566.github.io/kelvin-apps/privacy-squat.html
 - https://yuntae1566.github.io/kelvin-apps/privacy-fasting.html
+
+**⑥ R8 난독화·구버전 라이브러리 정리 — 2026-12-19, `fix/play-console-dex-and-fragment` 브랜치**
+- release 빌드에 `minifyEnabled true` + `proguard-android-optimize.txt` + 모듈별 `proguard-rules.pro` 적용. 웹뷰 JS 브리지(`@JavascriptInterface` 메서드)와 매니페스트 컴포넌트만 이름을 유지합니다.
+- `play-services-basement`가 끌어오던 `androidx.fragment:fragment:1.1.0`을 1.9.2로 명시 업그레이드.
+- 빌드된 AAB의 `BUNDLE-METADATA/com.android.tools/r8.json` 기준 축소·최적화·난독화 모두 93% 내외(Google 기준 25% 이상).
+- R8 mapping은 AAB의 `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`에 자동 포함되며 Play Console 디오브퓨스케이션 파일로도 쓸 수 있습니다.
 
 ---
 
@@ -89,7 +95,7 @@ AdMob 앱 화면의 **스토어 추가**로 Play 스토어 앱을 연결해야 �
 ## 3. 빌드·업데이트 방법
 
 1. `squat/src/main/assets/index.html`(또는 `fasting/...`)을 고쳐 `main`에 commit·push → Actions가 자동 빌드
-2. 수동 실행: Actions → **Build release** → **Run workflow**
+2. 수동 실행: Actions → **Build release** → **Run workflow** (브랜치를 고르면 `main`을 건드리지 않고 그 브랜치로 빌드합니다)
 3. 완료 후 Artifacts에서 `squat100-release` / `fasting-release` 내려받기
 4. 버전 코드는 실행할 때마다 자동으로 올라가므로 따로 수정할 필요가 없습니다
 
